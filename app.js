@@ -4,10 +4,12 @@ const byId = Object.fromEntries(questions.map(q => [q.id, q]));
 const KEY = 'tarixlab_mistakes_v1', SKEY = 'tarixlab_stats_v1';
 const LABELS = { exam: 'REAL IMTIHON — 50 TA SAVOL', all: 'BARCHA SAVOLLAR', mistakes: 'XATOLAR USTIDA ISHLASH' };
 const TITLES = { exam: 'Imtihon yakunlandi', all: 'Test yakunlandi', mistakes: 'Xatolar ustida ishlash yakunlandi' };
+const PKEY = 'tarixlab_progress_v1';
 let session = [], index = 0, mode = 'all', answers = {};
 
 function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d } catch (e) { return d } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} }
+let progress = load(PKEY, { pos: 0, ans: {} });
 let mistakes = load(KEY, {}), stats = load(SKEY, { answered: 0, correct: 0 });
 
 function shuffle(a) { let b = [...a]; for (let i = b.length - 1; i > 0; i--) { let j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]] } return b }
@@ -15,6 +17,7 @@ function prepare(q) { let opts = shuffle(q.options); return { ...q, shown: opts,
 function el(tag, cls, text) { let e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e }
 
 function show(view) {
+  updateHome();
   ['home', 'menu', 'quiz', 'result', 'mistakes'].forEach(id => $(id).classList.add('hidden'));
   (view === 'home' ? ['home', 'menu'] : [view]).forEach(id => $(id).classList.remove('hidden'));
   window.scrollTo(0, 0);
@@ -25,14 +28,25 @@ function start(which) {
   if (!pool.length) return;
   mode = which;
   let n = which === 'exam' ? Math.min(50, pool.length) : pool.length;
-  session = shuffle(pool).slice(0, n).map(prepare);
+  // "Barcha savollar" tartib bilan boradi va saqlangan joydan davom etadi
+  session = (which === 'all' ? pool : shuffle(pool).slice(0, n)).map(prepare);
   index = 0; answers = {};
+  if (which === 'all') {
+    index = Math.min(Math.max(progress.pos || 0, 0), session.length - 1);
+    session.forEach((q, i) => {
+      let k = q.shown.indexOf(progress.ans[q.id]);
+      if (k >= 0) answers[i] = k;
+    });
+  }
+  $('restartBtn').classList.toggle('hidden', which !== 'all');
+  buildMap();
   $('modeLabel').textContent = LABELS[which];
   show('quiz'); render();
 }
 
 function render() {
   let q = session[index];
+  if (mode === 'all') { progress.pos = index; save(PKEY, progress) }
   $('progressText').textContent = `${index + 1} / ${session.length}`;
   $('qNumber').textContent = String(index + 1).padStart(2, '0');
   $('questionText').textContent = q.question;
@@ -64,6 +78,7 @@ function choose(i) {
   if (answers[index] !== undefined) return;
   let q = session[index];
   answers[index] = i;
+  if (mode === 'all') { progress.ans[q.id] = q.shown[i]; save(PKEY, progress) }
   record(q, i === q.correctIndex, q.shown[i]);
   showAnswer(); renderMap();
 }
@@ -80,16 +95,37 @@ function showAnswer() {
   f.textContent = correct ? '✓ To‘g‘ri javob!' : '✕ Noto‘g‘ri. To‘g‘ri javob: ' + q.shown[q.correctIndex];
 }
 
-function renderMap() {
+function buildMap() {
   $('mapCount').textContent = session.length + ' ta';
   $('questionMap').innerHTML = '';
   session.forEach((q, i) => {
     let b = el('button', 'map-cell', i + 1);
-    if (i === index) b.classList.add('current');
-    if (answers[i] !== undefined) { b.classList.add('done'); b.classList.add(answers[i] === q.correctIndex ? 'right' : 'wrong') }
-    b.onclick = () => { index = i; render() };
+    b.onclick = () => go(i);
     $('questionMap').appendChild(b);
   });
+}
+
+function renderMap() {
+  let map = $('questionMap');
+  [...map.children].forEach((b, i) => {
+    b.className = 'map-cell';
+    if (i === index) b.classList.add('current');
+    if (answers[i] !== undefined) b.classList.add('done', answers[i] === session[i].correctIndex ? 'right' : 'wrong');
+  });
+  let c = map.children[index];
+  map.scrollTop += c.getBoundingClientRect().top - map.getBoundingClientRect().top - map.clientHeight / 2;
+}
+
+// Boshqa savolga o‘tganda savolning boshi ko‘rinib turadi
+function go(i) {
+  index = i; render();
+  if ($('quiz').getBoundingClientRect().top < 0) $('quiz').scrollIntoView();
+}
+
+function resetProgress() { progress = { pos: 0, ans: {} }; save(PKEY, progress) }
+function updateHome() {
+  let started = progress.pos > 0 || Object.keys(progress.ans).length;
+  $('allAction').textContent = started ? `Davom etish: ${progress.pos + 1}-savol` : 'Boshlash';
 }
 
 function finish() {
@@ -98,6 +134,7 @@ function finish() {
   $('resultTitle').textContent = TITLES[mode];
   $('score').textContent = Math.round(correct / session.length * 100) + '%';
   $('resultText').textContent = `${session.length} ta savoldan ${correct} tasiga to‘g‘ri javob berdingiz. Javob berilmagan savollar: ${session.length - Object.keys(answers).length}.`;
+  $('againBtn').textContent = mode === 'all' && Object.keys(answers).length < session.length ? 'Davom ettirish' : 'Yana bir bor ishlash';
   $('resMistakesBtn').classList.toggle('hidden', !Object.keys(mistakes).length);
 }
 
@@ -134,9 +171,19 @@ $('mBackBtn').onclick = $('backBtn').onclick = $('homeBtn').onclick = () => show
 $('mClearBtn').onclick = () => {
   if (confirm('Saqlangan barcha xatolar o‘chirilsinmi?')) { mistakes = {}; save(KEY, mistakes); updateBadge(); renderMistakes() }
 };
-$('prevBtn').onclick = () => { if (index > 0) { index--; render() } };
-$('nextBtn').onclick = () => { if (index < session.length - 1) { index++; render() } else finish() };
-$('againBtn').onclick = () => { if (mode === 'mistakes' && !Object.keys(mistakes).length) show('home'); else start(mode) };
+$('prevBtn').onclick = () => { if (index > 0) go(index - 1) };
+$('nextBtn').onclick = () => { if (index < session.length - 1) go(index + 1); else finish() };
+$('againBtn').onclick = () => { if (mode === 'mistakes' && !Object.keys(mistakes).length) show('home'); else { if (mode === 'all' && Object.keys(answers).length === session.length) resetProgress(); start(mode) } };
 
 $('totalCount').textContent = questions.length.toLocaleString('uz-UZ');
 updateBadge();
+updateHome();
+$('restartBtn').onclick = () => {
+  if (confirm('Javoblar tozalanib, 1-savoldan boshlansinmi?')) { resetProgress(); start('all') }
+};
+
+/* ---------- Offline va telefonga o‘rnatish ---------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+let installEvent;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('installBtn').classList.remove('hidden') });
+$('installBtn').onclick = () => { installEvent.prompt(); $('installBtn').classList.add('hidden') };

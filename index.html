@@ -4,8 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#102b35">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="TarixLab">
 <title>TarixLab — O‘zbekistonning eng yangi tarixi</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div class="shade"></div>
@@ -21,8 +25,10 @@
     <div class="stats"><div><b id="totalCount">—</b><span>Jami savol</span></div><div><b>50</b><span>Imtihon savoli</span></div><div><b>∞</b><span>Takrorlash</span></div></div>
   </section>
 
+  <button class="primary hidden" id="installBtn">Telefonga yuklab olish</button>
+
   <section class="cards" id="menu">
-    <button class="mode-card" id="allBtn"><span class="card-icon">▤</span><span class="card-title">Barcha savollar</span><span class="card-desc">Barcha testlarni ishlang, savollar xaritasi orqali jarayonni kuzating.</span><span class="card-action">Boshlash <b>→</b></span></button>
+    <button class="mode-card" id="allBtn"><span class="card-icon">▤</span><span class="card-title">Barcha savollar</span><span class="card-desc">Barcha testlarni ishlang, savollar xaritasi orqali jarayonni kuzating.</span><span class="card-action"><span id="allAction">Boshlash</span> <b>→</b></span></button>
     <button class="mode-card featured" id="examBtn"><span class="card-icon">✦</span><span class="card-title">Real imtihon</span><span class="card-desc">Tasodifiy tanlangan 50 ta savol bilan imtihon muhitini sinab ko‘ring.</span><span class="card-action">Imtihonni boshlash <b>→</b></span></button>
     <button class="mode-card mistake" id="mistakeCard"><span class="card-icon">✎</span><span class="card-title">Xatolarim</span><span class="card-desc">Test paytida adashgan savollaringiz shu yerda saqlanadi. Tahlil qiling va qayta ishlang.</span><span class="card-action">Ko‘rish <b>→</b></span></button>
   </section>
@@ -33,6 +39,7 @@
       <div class="mode-label" id="modeLabel">BARCHA SAVOLLAR</div>
       <div class="progress-text" id="progressText">1 / 1</div>
     </div>
+    <button class="secondary restart hidden" id="restartBtn">Boshidan boshlash</button>
     <div class="progress"><div id="progressBar"></div></div>
     <div class="quiz-layout">
       <article class="question-panel">
@@ -67,5 +74,5 @@
   <footer>TarixLab <span>•</span> O‘zbekistonning eng yangi tarixi</footer>
 </main>
 <script src="questions.js"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body></html>
